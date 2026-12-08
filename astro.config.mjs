@@ -1,6 +1,8 @@
 // @ts-check
 import { defineConfig, fontProviders } from 'astro/config';
 
+import cloudflare from '@astrojs/cloudflare';
+
 // https://astro.build/config
 export default defineConfig({
   // FONTS
@@ -23,4 +25,6 @@ export default defineConfig({
       fallbacks: ['Georgia', 'serif'],
     },
   ],
+
+  adapter: cloudflare(),
 });
