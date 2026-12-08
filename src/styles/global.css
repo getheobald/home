@@ -15,7 +15,10 @@
 
 body {
   margin: 0;
-  background: var(--color-paper);
+  background-color: var(--color-paper);
+  /* A theme can set --paper-texture to draw something on top of the color;
+     themes that don't set it get no texture. */
+  background-image: var(--paper-texture, none);
   color: var(--color-ink);
   font-family: var(--font-body);
 }
