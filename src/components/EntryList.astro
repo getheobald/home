@@ -1,0 +1,37 @@
+---
+// A list of "title ............ date" rows, used by Education and Experience.
+import type { Entry } from "../data/resume";
+
+interface Props {
+  entries: Entry[];
+}
+
+const { entries } = Astro.props;
+---
+
+<ul>
+  {
+    /* .map() works just like in React: one <li> per entry. */
+    entries.map((entry) => (
+      <li>
+        <span>{entry.title}</span>
+        <span>{entry.date}</span>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  ul {
+    list-style: none;
+    margin: 0;
+    padding-left: 2rem; /* the indent from your sketch */
+  }
+
+  li {
+    display: flex;
+    justify-content: space-between; /* title left, date right */
+    gap: 1rem;
+    padding-block: 0.25rem;
+  }
+</style>

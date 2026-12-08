@@ -1,0 +1,29 @@
+---
+// A layout is a component that wraps a whole page. Every page that uses it
+// gets the same <html>, <head>, and global stylesheet. You write them once here
+// instead of copying them into each page.
+import "../styles/global.css";
+
+interface Props {
+  title: string;
+  description?: string;
+}
+
+const { title, description = "" } = Astro.props;
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" href="/favicon.ico" />
+    <meta name="description" content={description} />
+    <title>{title}</title>
+  </head>
+  <body>
+    <!-- <slot /> is where the page's own content gets inserted.
+         It's the Astro version of React's {children}. -->
+    <slot />
+  </body>
+</html>

@@ -1,0 +1,20 @@
+---
+// One resume section: a heading, then whatever is placed inside it.
+// Usage: <Section heading="education"> ...content... </Section>
+interface Props {
+  heading: string;
+}
+
+const { heading } = Astro.props;
+---
+
+<section>
+  <h2>{heading}</h2>
+  <slot />
+</section>
+
+<style>
+  section {
+    margin-block: 2rem;
+  }
+</style>

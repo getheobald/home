@@ -1,16 +1,127 @@
 ---
+// The homepage. The code between the --- fences runs at BUILD time, not in
+// the visitor's browser. It pulls in components and your resume data. Below
+// the fences is the HTML template.
+import BaseLayout from "../layouts/BaseLayout.astro";
+import TopBar from "../components/TopBar.astro";
+import Section from "../components/Section.astro";
+import EntryList from "../components/EntryList.astro";
+import {
+  name,
+  bio,
+  links,
+  education,
+  experience,
+  projects,
+  interests,
+} from "../data/resume";
 ---
 
-<html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro</title>
-	</head>
-	<body>
-		<h1>Astro</h1>
-	</body>
-</html>
+<BaseLayout title={`${name.first} ${name.last}`}>
+  <TopBar />
+
+  <main>
+    <section class="intro">
+      <div>
+        <h1>
+          <span>{name.first}</span>
+          <span>{name.last}</span>
+        </h1>
+        <ul class="links">
+          {
+            links.map((link) => (
+              <li>
+                {/* target="_blank" opens a new tab. rel="noopener" stops the
+                    new tab from being able to control this one (a security
+                    habit for any new-tab link). */}
+                <a href={link.href} target="_blank" rel="noopener noreferrer">
+                  {link.label}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+
+      <div class="bio">
+        {bio.map((paragraph) => <p>{paragraph}</p>)}
+      </div>
+    </section>
+
+    <Section heading="education">
+      <EntryList entries={education} />
+    </Section>
+
+    <Section heading="experience">
+      <EntryList entries={experience} />
+    </Section>
+
+    <Section heading="projects">
+      <ul class="tiles">
+        {
+          projects.map((project) => (
+            <li class="tile">
+              {project.title && <h3>{project.title}</h3>}
+              {project.description && <p>{project.description}</p>}
+            </li>
+          ))
+        }
+      </ul>
+    </Section>
+
+    <Section heading="interests">
+      <ul>
+        {interests.map((interest) => <li>{interest}</li>)}
+      </ul>
+    </Section>
+  </main>
+</BaseLayout>
+
+<style>
+  /* ⚠ WIREFRAME: widths, gaps, and borders are placeholders. */
+  main {
+    max-width: 60rem;
+    margin-inline: auto;
+    padding: 4rem 1.5rem;
+  }
+
+  /* Name + links on the left, bio on the right (from your sketch). */
+  .intro {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 2rem;
+  }
+
+  h1 span {
+    display: block; /* puts first and last name on separate lines */
+  }
+
+  .links {
+    display: flex;
+    gap: 1rem;
+    list-style: none;
+    padding: 0;
+  }
+
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2rem;
+    list-style: none;
+    padding: 0;
+  }
+
+  .tile {
+    aspect-ratio: 1;
+    border: 1px solid var(--color-ink);
+    padding: 1rem;
+  }
+
+  /* On narrow screens (phones), stack the columns so nothing gets squeezed. */
+  @media (max-width: 40rem) {
+    .intro,
+    .tiles {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

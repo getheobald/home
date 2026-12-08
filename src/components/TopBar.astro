@@ -1,0 +1,29 @@
+---
+// The thin bar at the top of the homepage. Later this is where the water
+// gathers, swells into a drop, and falls. For now it's just text and a button.
+---
+
+<header class="top-bar">
+  <p>Not quite right, is it?</p>
+  <!-- type="button" means "this does something on the page" rather than
+       submitting a form. It does nothing yet; the drip comes next. -->
+  <button type="button">Try again</button>
+</header>
+
+<style>
+  /* Styles in a component's <style> tag are SCOPED: Astro rewrites them so
+     they only affect this component's HTML. A `p` rule here won't touch
+     paragraphs anywhere else on the site. */
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    padding: 0.5rem 1rem;
+    border-bottom: 1px solid var(--color-ink);
+  }
+
+  p {
+    margin: 0;
+  }
+</style>
