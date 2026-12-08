@@ -39,22 +39,23 @@ export const name = {
 
 // The intro to the right of your name. Each string is one paragraph.
 export const bio: string[] = [
-  "Hi! I'm a [placeholder: a sentence or two about who you are].",
+  "Hi! I'm Grace, a 5th year undergrad at Northeastern University in Boston. " +
+  "I'm studying CS and neuroscience and am super interested in how the fields both overlap and diverge.",
 ];
 
 // Links under your name. The resume link expects a PDF at
 // public/resume.pdf. Drop your file there with that exact name.
 export const links: Link[] = [
-  { label: "LinkedIn", href: "https://www.linkedin.com/in/your-handle", icon: "linkedin" },
-  { label: "GitHub", href: "https://github.com/your-handle", icon: "github" },
+  { label: "LinkedIn", href: "https://www.linkedin.com/in/gracelyn-theobald/", icon: "linkedin" },
+  { label: "GitHub", href: "https://github.com/getheobald", icon: "github" },
   { label: "Resume (PDF)", href: "/resume.pdf", icon: "resume" },
 ];
 
 export const education: Entry[] = [
-  { title: "MPhil in [field], [institution]", date: "[date]" },
-  { title: "B.S. in [field], [institution]", date: "[date]" },
-  { title: "NOLS [course]", date: "[date]" },
-  { title: "Lakeside [school]", date: "[date]" },
+  { title: "MPhil in NeuroAI and Intelligent Systems, University of Cambridge", date: "Oct 2027 - Jul 2028 [Expected]" },
+  { title: "B.S. in Computer Science and Behavioral Neuroscience, Northeastern University", date: "Sep 2022 - May 2027 [Expected]" },
+  { title: "NOLS Alaska Mountaineering", date: "Jun 2024 - July 2024" },
+  { title: "Lakeside School", date: "Sep 2018 - Jun 2022" },
 ];
 
 // Same shape as education for now. We can add fields (organization,
