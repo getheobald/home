@@ -18,10 +18,11 @@ export interface Entry {
   date: string;
 }
 
-/** A link under your name. */
+/** A link under your name, shown as an embossed logo. */
 export interface Link {
-  label: string;
+  label: string; // read aloud by screen readers, since the icon has no text
   href: string;
+  icon: "linkedin" | "github" | "resume";
 }
 
 /** A project tile. Everything is optional, so an empty {} is a blank tile. */
@@ -44,9 +45,9 @@ export const bio: string[] = [
 // Links under your name. The resume link expects a PDF at
 // public/resume.pdf. Drop your file there with that exact name.
 export const links: Link[] = [
-  { label: "LinkedIn", href: "https://www.linkedin.com/in/your-handle" },
-  { label: "GitHub", href: "https://github.com/your-handle" },
-  { label: "Resume", href: "/resume.pdf" },
+  { label: "LinkedIn", href: "https://www.linkedin.com/in/your-handle", icon: "linkedin" },
+  { label: "GitHub", href: "https://github.com/your-handle", icon: "github" },
+  { label: "Resume (PDF)", href: "/resume.pdf", icon: "resume" },
 ];
 
 export const education: Entry[] = [
@@ -67,8 +68,6 @@ export const experience: Entry[] = [
 //   { title: "Glacier Mapping", description: "…", href: "https://…" },
 export const projects: Project[] = [{}, {}, {}];
 
-export const interests: string[] = [
-  "[interest]",
-  "[interest]",
-  "[interest]",
-];
+// A short paragraph, a couple of sentences. Replace the Latin.
+export const interests =
+  "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.";

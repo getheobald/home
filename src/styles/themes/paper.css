@@ -1,0 +1,31 @@
+/*
+  THEME: paper (the resume homepage)
+
+  A theme is a set of named values (colors, fonts, sizes) that the
+  components use. Components never say "#f5f2ec"; they say
+  var(--color-paper). To restyle a page, you change values here.
+
+  Every section of the site will get its own theme file (the darkroom, the
+  erg monitor, and so on). Each theme only applies inside
+  <html data-theme="...">, so themes can never leak into each other.
+*/
+
+[data-theme="paper"] {
+  /* Colors */
+  --color-paper: #f5f2ec; /* pearl, warm and faintly off-white */
+  --color-ink: #1b1a18; /* near-black, like printed ink */
+  --color-water-light: #d6e8f0; /* the header before it starts to drip */
+
+  /* Blind emboss: icons are the paper's own color, made visible by light
+     catching the top-left edge and a shadow on the bottom-right. */
+  --emboss-highlight: rgb(255 255 255 / 0.95);
+  --emboss-shadow: rgb(70 60 45 / 0.32);
+
+  /* Fonts. Both roles use Spectral for now. For a pairing, point one of
+     these at a second font (see astro.config.mjs for how to add one). */
+  --font-display: var(--font-spectral); /* name + section headings */
+  --font-body: var(--font-spectral); /* everything else */
+
+  /* Layout */
+  --page-width: 50rem; /* about the width of a printed resume's text */
+}

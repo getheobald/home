@@ -2,17 +2,20 @@
 // A layout is a component that wraps a whole page. Every page that uses it
 // gets the same <html>, <head>, and global stylesheet. You write them once here
 // instead of copying them into each page.
+import { Font } from "astro:assets";
 import "../styles/global.css";
 
 interface Props {
   title: string;
   description?: string;
+  /** Which theme file's values apply to this page (src/styles/themes/). */
+  theme: "paper";
 }
 
-const { title, description = "" } = Astro.props;
+const { title, description = "", theme } = Astro.props;
 ---
 
-<html lang="en">
+<html lang="en" data-theme={theme}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -20,6 +23,10 @@ const { title, description = "" } = Astro.props;
     <link rel="icon" href="/favicon.ico" />
     <meta name="description" content={description} />
     <title>{title}</title>
+    <!-- Loads the font registered in astro.config.mjs. `preload` tells the
+         browser to fetch it right away so text doesn't flash in a
+         fallback font. -->
+    <Font cssVariable="--font-spectral" preload />
   </head>
   <body>
     <!-- <slot /> is where the page's own content gets inserted.

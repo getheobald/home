@@ -1,19 +1,9 @@
 /*
   GLOBAL STYLES
-  Rules here apply to every page. Styles that belong to one component
-  live inside that component's own <style> tag instead.
-
-  ⚠ WIREFRAME: every visual value below is a placeholder, chosen only so
-  the layout is visible. None of it is a design decision yet.
+  Rules here apply to every page, whatever its theme. They only use
+  variables, so each theme (src/styles/themes/) decides the actual values.
+  Styles for a single component live in that component's <style> tag.
 */
-
-/* Color tokens. Components refer to these names, never to raw colors,
-   so changing a color (or adding dark mode) happens in one place. */
-:root {
-  --color-ink: #000;
-  --color-paper: #fff;
-  --color-water: lightblue; /* placeholder for the header's light blue */
-}
 
 /* Make width/height include padding and borders. Without this, a box set to
    100% wide plus padding overflows its container. */
@@ -27,5 +17,17 @@ body {
   margin: 0;
   background: var(--color-paper);
   color: var(--color-ink);
-  /* No font-family on purpose: browser default until you pick one. */
+  font-family: var(--font-body);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+}
+
+/* A visible outline for keyboard users (Tab key), on every page. */
+:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 3px;
 }

@@ -6,6 +6,8 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import TopBar from "../components/TopBar.astro";
 import Section from "../components/Section.astro";
 import EntryList from "../components/EntryList.astro";
+import EmbossedIcon from "../components/EmbossedIcon.astro";
+import "../styles/themes/paper.css";
 import {
   name,
   bio,
@@ -17,7 +19,7 @@ import {
 } from "../data/resume";
 ---
 
-<BaseLayout title={`${name.first} ${name.last}`}>
+<BaseLayout title={`${name.first} ${name.last}`} theme="paper">
   <TopBar />
 
   <main>
@@ -34,8 +36,15 @@ import {
                 {/* target="_blank" opens a new tab. rel="noopener" stops the
                     new tab from being able to control this one (a security
                     habit for any new-tab link). */}
-                <a href={link.href} target="_blank" rel="noopener noreferrer">
-                  {link.label}
+                {/* aria-label gives the link a name for screen readers,
+                    since the icon itself has no visible text. */}
+                <a
+                  href={link.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`${link.label} (opens in a new tab)`}
+                >
+                  <EmbossedIcon name={link.icon} />
                 </a>
               </li>
             ))
@@ -70,17 +79,16 @@ import {
     </Section>
 
     <Section heading="interests">
-      <ul>
-        {interests.map((interest) => <li>{interest}</li>)}
-      </ul>
+      <p>{interests}</p>
     </Section>
   </main>
 </BaseLayout>
 
 <style>
-  /* ⚠ WIREFRAME: widths, gaps, and borders are placeholders. */
+  /* ⚠ Spacing, type sizes, and the tile style are still wireframe
+     placeholders. Fonts and colors now come from the paper theme. */
   main {
-    max-width: 60rem;
+    max-width: var(--page-width);
     margin-inline: auto;
     padding: 4rem 1.5rem;
   }
@@ -98,7 +106,7 @@ import {
 
   .links {
     display: flex;
-    gap: 1rem;
+    gap: 1.25rem;
     list-style: none;
     padding: 0;
   }
