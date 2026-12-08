@@ -7,6 +7,7 @@ import TopBar from "../components/TopBar.astro";
 import Section from "../components/Section.astro";
 import EntryList from "../components/EntryList.astro";
 import EmbossedIcon from "../components/EmbossedIcon.astro";
+import SurfaceModal from "../components/SurfaceModal.astro";
 import "../styles/themes/paper.css";
 import {
   name,
@@ -82,6 +83,8 @@ import {
       <p>{interests}</p>
     </Section>
   </main>
+
+  <SurfaceModal />
 </BaseLayout>
 
 <style>
@@ -147,9 +150,25 @@ import {
 
   /* On narrow screens (phones), stack the columns so nothing gets squeezed. */
   @media (max-width: 40rem) {
-    .intro,
-    .tiles {
+    .intro {
       grid-template-columns: 1fr;
+    }
+
+    /* Phones: tiles sit in one row you swipe sideways. Each tile is 75% of
+       the width, so the next one peeks in from the edge and hints that
+       there's more. scroll-snap makes each swipe settle on a tile. */
+    .tiles {
+      grid-template-columns: none;
+      grid-auto-flow: column;
+      grid-auto-columns: 75%;
+      gap: 1rem;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      padding-bottom: 0.5rem; /* room for the scrollbar on some phones */
+    }
+
+    .tile {
+      scroll-snap-align: start;
     }
 
     /* Once the bio sits below the name, match the name's left edge. */

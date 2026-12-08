@@ -1,0 +1,46 @@
+---
+// A button pressed up out of whatever surface it sits on, matching the
+// embossed icons: the same color as its background, made visible by a
+// highlight on the top-left edge and a shadow on the bottom-right. On hover,
+// ink fills it, like the icons.
+//
+// It takes its colors from the surrounding element, so it works on the paper
+// or inside the blue modal. Set --emboss-surface, --emboss-highlight and
+// --emboss-shadow on a parent to change them.
+//
+// Any extra attributes (data-*, aria-*, etc.) are passed through to <button>.
+const { ...attrs } = Astro.props;
+---
+
+<button type="button" {...attrs}><slot /></button>
+
+<style>
+  button {
+    font: inherit;
+    color: var(--color-ink);
+    background: var(--emboss-surface, var(--color-paper));
+    border: none;
+    border-radius: 0.4rem;
+    padding: 0.5rem 1.4rem;
+    cursor: pointer;
+    box-shadow:
+      -1px -1px 1px var(--emboss-highlight),
+      1px 1px 2px var(--emboss-shadow);
+    transition:
+      background-color 0.25s ease,
+      color 0.25s ease;
+  }
+
+  button:hover,
+  button:focus-visible {
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+
+  /* While pressed, swap the shadows so it looks pushed into the surface. */
+  button:active {
+    box-shadow:
+      inset 1px 1px 2px var(--emboss-shadow),
+      inset -1px -1px 1px var(--emboss-highlight);
+  }
+</style>

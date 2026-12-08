@@ -67,5 +67,14 @@ const { name } = Astro.props;
        Together they read as a shape raised slightly off the page. */
     filter: drop-shadow(-0.6px -0.6px 0.4px var(--emboss-highlight))
       drop-shadow(0.8px 0.8px 0.7px var(--emboss-shadow));
+    transition: fill 0.25s ease;
+  }
+
+  /* Hover (or keyboard focus): ink fills the embossed shape, like pressing
+     an inked plate into the raised area. The link is in the parent component,
+     so :global() lets this scoped style react to it. */
+  :global(a:hover) > svg,
+  :global(a:focus-visible) > svg {
+    fill: var(--color-ink);
   }
 </style>

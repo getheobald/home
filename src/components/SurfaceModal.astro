@@ -1,0 +1,95 @@
+---
+// The modal the drop turns into. For now it simply appears after
+// DROP_FALL_MS; the drip animation will later replace HOW it arrives.
+import EmbossButton from "./EmbossButton.astro";
+
+// ── Words in the modal (edit freely) ──
+const question = "This isn't really me, though, is it?";
+const tryAgainLabel = "Try again";
+const resumeQuestion = "You're really just here for my resume?";
+const goBackLabel = "Yes, go back";
+---
+
+<!-- A native <dialog>: showModal() puts it above everything, makes the page
+     behind it unclickable, moves keyboard focus inside, and closes on Esc. -->
+<dialog id="surface-modal" aria-labelledby="surface-modal-question">
+  <!-- autofocus + tabindex="-1": when the modal opens, focus lands on the
+       question (so screen readers read it first) instead of pre-selecting
+       a button. tabindex="-1" means "focusable by code, but skipped by Tab". -->
+  <p id="surface-modal-question" tabindex="-1" autofocus>{question}</p>
+  <EmbossButton data-action="try-again">{tryAgainLabel}</EmbossButton>
+  <p class="secondary">{resumeQuestion}</p>
+  <EmbossButton data-action="go-back">{goBackLabel}</EmbossButton>
+</dialog>
+
+<style>
+  dialog {
+    border: none;
+    border-radius: 1.5rem;
+    background: var(--color-water);
+    color: var(--color-ink);
+    padding: 2.5rem 3rem;
+    width: min(28rem, calc(100vw - 2rem));
+    text-align: center;
+    /* Emboss colors for the buttons inside: they sit on blue, not paper. */
+    --emboss-surface: var(--color-water);
+    --emboss-shadow: var(--modal-emboss-shadow);
+    --emboss-highlight: rgb(255 255 255 / 0.55);
+  }
+
+  /* The backdrop is the layer between the modal and the page. Transparent,
+     so the resume stays fully visible around the "drop". */
+  dialog::backdrop {
+    background: transparent;
+  }
+
+  p {
+    margin: 0 0 1.25rem;
+  }
+
+  /* The question gets focus only so it's read first; it isn't interactive,
+     so it shouldn't show a focus outline. */
+  #surface-modal-question:focus {
+    outline: none;
+  }
+
+  .secondary {
+    margin-top: 2rem;
+  }
+</style>
+
+<script>
+  // Everything in a <script> tag runs in the visitor's browser, once, when
+  // the page loads. (Astro bundles it as a module, so TypeScript works.)
+
+  const DROP_FALL_MS = 15_000; // when the drop lands and the modal appears
+
+  const dialog = document.getElementById("surface-modal") as HTMLDialogElement;
+  const headerText = document.querySelector("[data-topbar-text]");
+  const tryAgain = dialog.querySelector('[data-action="try-again"]')!;
+  const goBack = dialog.querySelector('[data-action="go-back"]')!;
+
+  function openModal() {
+    headerText?.classList.add("is-empty");
+    dialog.showModal();
+  }
+
+  // Dev shortcut: visit http://localhost:4321/?modal to open it right away.
+  // import.meta.env.DEV is only true on your machine, so this never ships.
+  const timer = setTimeout(
+    openModal,
+    import.meta.env.DEV && location.search.includes("modal") ? 0 : DROP_FALL_MS,
+  );
+
+  // "go back": close the modal and leave the visitor on the resume.
+  goBack.addEventListener("click", () => dialog.close());
+
+  // Closing by any route (the button or Esc) means "stay on the resume":
+  // stop anything still scheduled. The drip animation will hook in here.
+  dialog.addEventListener("close", () => clearTimeout(timer));
+
+  tryAgain.addEventListener("click", () => {
+    // TODO: the transition into the other side of the site.
+    console.log("try again: transition not built yet");
+  });
+</script>

@@ -1,13 +1,11 @@
 ---
-// The thin bar at the top of the homepage. Later this is where the water
-// gathers, swells into a drop, and falls. For now it's just text and a button.
+// The thin bar at the top of the homepage. It stays pinned while you scroll.
+// Later this is where the water gathers, swells into a drop, and falls.
+// When the modal opens, the text empties (see SurfaceModal.astro).
 ---
 
 <header class="top-bar">
-  <p>Not quite right, is it?</p>
-  <!-- type="button" means "this does something on the page" rather than
-       submitting a form. It does nothing yet; the drip comes next. -->
-  <button type="button">Try again</button>
+  <p data-topbar-text>Not quite right, is it?</p>
 </header>
 
 <style>
@@ -15,15 +13,27 @@
      they only affect this component's HTML. A `p` rule here won't touch
      paragraphs anywhere else on the site. */
   .top-bar {
+    /* sticky = scrolls normally until it reaches top: 0, then stays there.
+       Because the header is at the very top of the page, it's pinned from
+       the start. z-index keeps it above the page content scrolling under it. */
+    position: sticky;
+    top: 0;
+    z-index: 10;
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 1rem;
     padding: 0.5rem 1rem;
     background: var(--color-water-light);
   }
 
   p {
     margin: 0;
+    /* Keeps the bar the same height when the text is emptied. */
+    min-height: 1lh;
+  }
+
+  /* The modal's script adds this class to empty the header. */
+  p:global(.is-empty) {
+    visibility: hidden;
   }
 </style>

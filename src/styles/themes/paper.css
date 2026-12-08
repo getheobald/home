@@ -22,6 +22,10 @@
   --emboss-highlight: rgb(255 255 255 / 0.95);
   --emboss-shadow: rgb(70 60 45 / 0.32);
 
+  /* The modal: where the drop lands and spreads out. */
+  --color-water: #8fbdd6; /* the "nice water blue" the drop deepens to */
+  --modal-emboss-shadow: rgb(25 65 95 / 0.45); /* emboss shadow on the blue */
+
   /* Paper texture: two layers of generated noise, drawn under the text.
      1. Grain: fine, even speckle (baseFrequency high = tiny detail).
      2. Fibers: noise stretched sideways (low x frequency, high y), which
