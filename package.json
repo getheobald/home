@@ -16,5 +16,8 @@
     "@astrojs/cloudflare": "^14.4.10",
     "astro": "^7.4.14",
     "wrangler": "^4.171.1"
+  },
+  "devDependencies": {
+    "html-to-image": "^1.11.13"
   }
 }

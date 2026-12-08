@@ -1,0 +1,169 @@
+---
+// The resume itself: everything between the header and the modal.
+// It's a component so several pages (the homepage and the sketches) can show
+// the exact same resume. The words come from src/data/resume.ts.
+import Section from "./Section.astro";
+import EntryList from "./EntryList.astro";
+import EmbossedIcon from "./EmbossedIcon.astro";
+import {
+  name,
+  bio,
+  links,
+  education,
+  experience,
+  projects,
+  interests,
+} from "../data/resume";
+---
+
+<main>
+  <section class="intro">
+    <div>
+      <h1>
+        <span>{name.first}</span>
+        <span>{name.last}</span>
+      </h1>
+      <ul class="links">
+        {
+          links.map((link) => (
+            <li>
+              {/* target="_blank" opens a new tab. rel="noopener" stops the
+                  new tab from being able to control this one (a security
+                  habit for any new-tab link). */}
+              {/* aria-label gives the link a name for screen readers,
+                  since the icon itself has no visible text. */}
+              <a
+                href={link.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`${link.label} (opens in a new tab)`}
+              >
+                <EmbossedIcon name={link.icon} />
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+
+    <div class="bio">
+      {bio.map((paragraph) => <p>{paragraph}</p>)}
+    </div>
+  </section>
+
+  <Section heading="education">
+    <EntryList entries={education} />
+  </Section>
+
+  <Section heading="experience">
+    <EntryList entries={experience} />
+  </Section>
+
+  <Section heading="projects">
+    <ul class="tiles">
+      {
+        projects.map((project) => (
+          <li class="tile">
+            {project.title && <h3>{project.title}</h3>}
+            {project.description && <p>{project.description}</p>}
+          </li>
+        ))
+      }
+    </ul>
+  </Section>
+
+  <Section heading="interests">
+    <p>{interests}</p>
+  </Section>
+</main>
+
+<style>
+  /* ⚠ Spacing, type sizes, and the tile style are still wireframe
+     placeholders. Fonts and colors now come from the paper theme. */
+  main {
+    max-width: var(--page-width);
+    margin-inline: auto;
+    padding: 4rem 1.5rem;
+  }
+
+  /* Name + links on the left, bio on the right (from your sketch). */
+  .intro {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 2rem;
+  }
+
+  h1 span {
+    display: block; /* puts first and last name on separate lines */
+  }
+
+  /* Line up the top of the bio with the top of "grace".
+     text-box trims the empty space above the first line of text, so each
+     block starts exactly at its letters: the top of the lowercase letters
+     (ex) for the name, the top of the capitals (cap) for "Hi!". Browsers
+     without text-box support still get both blocks starting at margin 0,
+     which is very close. */
+  h1 {
+    margin-top: 0;
+    text-box: trim-start ex alphabetic;
+  }
+
+  .bio {
+    text-align: right;
+  }
+
+  .bio p:first-child {
+    margin-top: 0;
+    text-box: trim-start cap alphabetic;
+  }
+
+  .links {
+    display: flex;
+    gap: 1.25rem;
+    list-style: none;
+    padding: 0;
+  }
+
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2rem;
+    list-style: none;
+    padding: 0;
+  }
+
+  .tile {
+    aspect-ratio: 1;
+    border: 1px solid var(--color-ink);
+    padding: 1rem;
+  }
+
+  /* On narrow screens (phones), stack the columns so nothing gets squeezed. */
+  @media (max-width: 40rem) {
+    .intro {
+      grid-template-columns: 1fr;
+    }
+
+    /* Phones: tiles sit in one row you swipe sideways. Each tile is 75% of
+       the width, so the next one peeks in from the edge and hints that
+       there's more. scroll-snap makes each swipe settle on a tile. */
+    .tiles {
+      grid-template-columns: none;
+      grid-auto-flow: column;
+      grid-auto-columns: 75%;
+      gap: 1rem;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      padding-bottom: 0.5rem; /* room for the scrollbar on some phones */
+    }
+
+    .tile {
+      scroll-snap-align: start;
+    }
+
+    /* Once the bio sits below the name, match the name's left edge. */
+    .bio {
+      text-align: left;
+    }
+  }
+</style>

@@ -1,0 +1,280 @@
+---
+// SKETCH: the water header and the drop. Rough prototype, not final code.
+// The header is real-looking water. At 5s a bead forms on its underside,
+// grows until 15s, pinches off, falls to the center of the screen, and
+// spreads into the modal, which stays water with the text on top.
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import TopBar from "../../components/TopBar.astro";
+import ResumeBody from "../../components/ResumeBody.astro";
+import SurfaceModal from "../../components/SurfaceModal.astro";
+import SketchBadge from "../../components/SketchBadge.astro";
+import "../../styles/themes/paper.css";
+
+if (import.meta.env.PROD) return Astro.redirect("/");
+---
+
+<BaseLayout title="sketch: drop" theme="paper">
+  <TopBar />
+  <ResumeBody />
+  <!-- This sketch opens the modal itself, when the drop lands. -->
+  <SurfaceModal openAfterMs={1e9} />
+  <canvas class="water" aria-hidden="true"></canvas>
+  <SketchBadge name="drop" />
+</BaseLayout>
+
+<style is:global>
+  /* The canvas covers the screen, above the resume but beneath the header's
+     text, and lets every click pass through it. */
+  .water {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 9;
+    pointer-events: none;
+  }
+
+  /* The water replaces the header's flat blue. (!important only because
+     this sketch overrides another component's scoped style.) */
+  .top-bar {
+    background: transparent !important;
+  }
+
+  /* The modal IS the water: no background of its own, and it fades in only
+     once the drop has spread out underneath it. */
+  #surface-modal {
+    background: transparent;
+    opacity: 0;
+    transition: opacity 0.5s ease;
+    --emboss-surface: rgb(255 255 255 / 0.14);
+    --emboss-highlight: rgb(255 255 255 / 0.5);
+  }
+
+  #surface-modal.visible {
+    opacity: 1;
+  }
+</style>
+
+<script>
+  import { toCanvas } from "html-to-image";
+  import { WATER_FRAG } from "../../scripts/sketch-drop/water.frag.ts";
+
+  // ── Timing (ms from page load) ──
+  const BEAD_AT = 5_000; // bead starts forming
+  const FALL_AT = 15_000; // pinch-off
+  const FALL_MS = 650; // time to fall to the center
+  const SPREAD_MS = 750; // drop → modal
+  const MAX_RADIUS = 34; // drop size at pinch (larger than life), css px
+
+  const canvas = document.querySelector<HTMLCanvasElement>(".water")!;
+  const header = document.querySelector<HTMLElement>(".top-bar")!;
+  const headerText = document.querySelector("[data-topbar-text]");
+  const dialog = document.getElementById("surface-modal") as HTMLDialogElement;
+
+  const gl = canvas.getContext("webgl2", { premultipliedAlpha: true, alpha: true });
+  if (!gl) throw new Error("WebGL2 not available (fallback not built in this sketch)");
+
+  // ── WebGL setup: one triangle that covers the screen, shaded by WATER_FRAG ──
+  const VERT = `#version 300 es
+    in vec2 pos;
+    void main() { gl_Position = vec4(pos, 0.0, 1.0); }`;
+
+  function compile(type: number, src: string) {
+    const s = gl!.createShader(type)!;
+    gl!.shaderSource(s, src);
+    gl!.compileShader(s);
+    if (!gl!.getShaderParameter(s, gl!.COMPILE_STATUS)) throw new Error(gl!.getShaderInfoLog(s)!);
+    return s;
+  }
+  const program = gl.createProgram()!;
+  gl.attachShader(program, compile(gl.VERTEX_SHADER, VERT));
+  gl.attachShader(program, compile(gl.FRAGMENT_SHADER, WATER_FRAG));
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program)!);
+  gl.useProgram(program);
+
+  const buffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const posLoc = gl.getAttribLocation(program, "pos");
+  gl.enableVertexAttribArray(posLoc);
+  gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+
+  const u = (name: string) => gl!.getUniformLocation(program, name);
+  const U = {
+    res: u("uRes"), dpr: u("uDpr"), time: u("uTime"), scroll: u("uScroll"),
+    page: u("uPage"), pageSize: u("uPageSize"), hasPage: u("uHasPage"),
+    headerY: u("uHeaderY"), attached: u("uAttached"), bulb: u("uBulb"),
+    drop: u("uDrop"), squash: u("uSquash"), sat: u("uSat"), recoil: u("uRecoil"),
+    box: u("uBox"), boxR: u("uBoxR"), depth: u("uDepth"), focus: u("uFocus"),
+  };
+
+  // ── Size the canvas to the screen (capped at 2× for performance) ──
+  let dpr = 1;
+  function resize() {
+    dpr = Math.min(devicePixelRatio, 2);
+    canvas.width = Math.round(innerWidth * dpr);
+    canvas.height = Math.round(innerHeight * dpr);
+    gl!.viewport(0, 0, canvas.width, canvas.height);
+  }
+  resize();
+  addEventListener("resize", resize);
+
+  // ── Snapshot of the page, so the water can bend the real text ──
+  // html-to-image re-draws the page into a canvas (fonts and all). We leave
+  // out the header text, the modal, the badge and this canvas itself.
+  let hasPage = 0;
+  let pageSize = [1, 1];
+  async function snapshot() {
+    await document.fonts.ready;
+    const ratio = Math.min(devicePixelRatio, 1.5);
+    const shot = await toCanvas(document.body, {
+      pixelRatio: ratio,
+      // Leave out the paper texture: html-to-image mangles its internal
+      // url(#…) references, which turns it into a flat gray film.
+      style: { backgroundImage: "none" },
+      filter: (node) =>
+        !(node instanceof HTMLElement) ||
+        !(node.matches("canvas, dialog, .sketch-badge, [data-topbar-text]")),
+    });
+    const tex = gl!.createTexture();
+    gl!.bindTexture(gl!.TEXTURE_2D, tex);
+    gl!.texImage2D(gl!.TEXTURE_2D, 0, gl!.RGBA, gl!.RGBA, gl!.UNSIGNED_BYTE, shot);
+    gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_MIN_FILTER, gl!.LINEAR);
+    gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_WRAP_S, gl!.CLAMP_TO_EDGE);
+    gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_WRAP_T, gl!.CLAMP_TO_EDGE);
+    pageSize = [shot.width / ratio, shot.height / ratio];
+    hasPage = 1;
+  }
+  snapshot().catch((e) => console.warn("page snapshot failed; no refraction", e));
+
+  // ── Easing and physics helpers ──
+  const clamp01 = (x: number) => Math.min(Math.max(x, 0), 1);
+  const easeOutCubic = (t: number) => 1 - (1 - t) ** 3;
+  const easeOutBack = (t: number) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2;
+  // A damped spring: starts at `size`, swings back and forth, settles at 0.
+  const spring = (t: number, size: number, hz: number, decay: number) =>
+    size * Math.exp(-t / decay) * Math.cos(2 * Math.PI * hz * t);
+
+  // ── State that the timeline fills in ──
+  let modalRect: DOMRect | null = null;
+  let closingAt: number | null = null;
+  let detach: { x: number; y: number; r: number } | null = null;
+
+  function openModal() {
+    // Open invisibly first so we can measure it; the water then spreads to
+    // exactly that rectangle, and the text fades in on top.
+    headerText?.classList.add("is-empty");
+    dialog.showModal();
+    modalRect = dialog.getBoundingClientRect();
+  }
+  dialog.addEventListener("close", () => {
+    closingAt = performance.now();
+    dialog.classList.remove("visible");
+  });
+
+  const start = performance.now();
+
+  function frame(now: number) {
+    const t = now - start; // ms since load
+    const W = innerWidth;
+    const H = innerHeight;
+    const cx = W / 2;
+    const cy = H / 2; // the exact center of the screen
+    const headerY = header.getBoundingClientRect().bottom;
+
+    let attached = 0;
+    let bulb = [cx, headerY, 0, 0];
+    let drop = [0, 0, 0, 0];
+    let squash = [1, 1];
+    let sat = [0, 0, 0, 0];
+    let recoil = [cx, 0];
+    let box = [cx, cy, 0, 0];
+    let boxR = [24, 0];
+    let depth = 0;
+    let focus = [cx, headerY, 0]; // where the round drop profile applies
+
+    if (t >= BEAD_AT && t < FALL_AT) {
+      // ── Growing bead ── g goes 0 → 1 over ten seconds.
+      const g = (t - BEAD_AT) / (FALL_AT - BEAD_AT);
+      const r = 3 + (MAX_RADIUS - 3) * g ** 0.7;
+      // Starts mostly tucked inside the header (a bulge), ends hanging below.
+      const y = headerY + r * (-0.6 + 1.85 * g ** 2.2);
+      // The neck thins as the weight grows, and snaps in the last moments.
+      const neck = r * (0.9 - 0.68 * g ** 1.3) * (1 - clamp01((g - 0.94) / 0.06));
+      const sway = Math.sin(t * 0.0013) * 0.8 * g;
+      attached = 1;
+      bulb = [cx + sway, y, r, neck];
+      depth = 0.45 * g; // the header deepens in color as the bead grows
+      detach = { x: cx + sway, y, r };
+      focus = [cx + sway, y, r];
+    } else if (t >= FALL_AT && detach) {
+      const s = (t - FALL_AT) / 1000; // seconds since pinch
+      const fall = clamp01((t - FALL_AT) / FALL_MS);
+      depth = 0.45 + 0.55 * clamp01((t - FALL_AT) / (FALL_MS + SPREAD_MS));
+
+      // Falls under (exaggerated) gravity: distance grows with time².
+      const y = detach.y + (cy - detach.y) * fall * fall;
+      drop = [detach.x, y, detach.r, 1];
+      focus = [detach.x, y, detach.r];
+
+      // Just after pinch the drop is stretched tall, then wobbles round.
+      const wobble = spring(s, -0.16, 5.5, 0.22);
+      squash = [1 + wobble, 1 / (1 + wobble)];
+
+      // Satellite: a tiny droplet from the snapped neck, falling a bit slower.
+      const satFall = clamp01((t - FALL_AT) / (FALL_MS * 1.1));
+      const satStartY = headerY + (detach.y - headerY) * 0.45;
+      sat = [detach.x, satStartY + (cy - satStartY) * satFall * satFall, detach.r * 0.16, satFall < 1 ? 1 : 0];
+
+      // The water left on the header springs back up and wobbles.
+      recoil = [detach.x, spring(s, detach.r * 0.45, 4, 0.18)];
+
+      // ── Landed: spread into the modal ──
+      if (fall >= 1) {
+        if (!modalRect) openModal();
+        const m = clamp01((t - FALL_AT - FALL_MS) / SPREAD_MS);
+        const target = [modalRect!.width / 2, modalRect!.height / 2];
+        const grow = easeOutBack(m); // slight overshoot, like a splash settling
+        let half = [
+          detach.r + (target[0] - detach.r) * grow,
+          detach.r + (target[1] - detach.r) * grow,
+        ];
+        if (closingAt !== null) {
+          // "go back": the water shrinks away.
+          const c = clamp01((now - closingAt) / 450);
+          half = half.map((v) => v * (1 - c * c));
+          if (c >= 1) drop[3] = 0;
+        }
+        box = [cx, cy, Math.max(half[0], 0.1), Math.max(half[1], 0.1)];
+        boxR = [Math.min(24, half[0], half[1]), easeOutCubic(m)];
+        squash = [1, 1];
+        focus = [cx, cy, detach.r * (1 - easeOutCubic(m))]; // flattens into a puddle
+        if (m > 0.75 && closingAt === null) dialog.classList.add("visible");
+      }
+    }
+
+    gl!.uniform2f(U.res, canvas.width, canvas.height);
+    gl!.uniform1f(U.dpr, dpr);
+    gl!.uniform1f(U.time, t / 1000);
+    gl!.uniform1f(U.scroll, scrollY);
+    gl!.uniform1i(U.page, 0);
+    gl!.uniform2f(U.pageSize, pageSize[0], pageSize[1]);
+    gl!.uniform1f(U.hasPage, hasPage);
+    gl!.uniform1f(U.headerY, headerY);
+    gl!.uniform1f(U.attached, attached);
+    gl!.uniform4fv(U.bulb, bulb);
+    gl!.uniform4fv(U.drop, drop);
+    gl!.uniform2fv(U.squash, squash);
+    gl!.uniform4fv(U.sat, sat);
+    gl!.uniform2fv(U.recoil, recoil);
+    gl!.uniform4fv(U.box, box);
+    gl!.uniform2fv(U.boxR, boxR);
+    gl!.uniform1f(U.depth, depth);
+    gl!.uniform3fv(U.focus, focus);
+    gl!.drawArrays(gl!.TRIANGLES, 0, 3);
+
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+</script>

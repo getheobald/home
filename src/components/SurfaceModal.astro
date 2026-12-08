@@ -3,6 +3,12 @@
 // DROP_FALL_MS; the drip animation will later replace HOW it arrives.
 import EmbossButton from "./EmbossButton.astro";
 
+interface Props {
+  /** How long after page load the modal appears. */
+  openAfterMs?: number;
+}
+const { openAfterMs = 15_000 } = Astro.props;
+
 // ── Words in the modal (edit freely) ──
 const question = "This isn't really me, though, is it?";
 const tryAgainLabel = "Try again";
@@ -12,7 +18,13 @@ const goBackLabel = "Yes, go back";
 
 <!-- A native <dialog>: showModal() puts it above everything, makes the page
      behind it unclickable, moves keyboard focus inside, and closes on Esc. -->
-<dialog id="surface-modal" aria-labelledby="surface-modal-question">
+<!-- data-open-after hands the build-time prop to the browser script below
+     (scripts can't read Astro props directly, but they can read attributes). -->
+<dialog
+  id="surface-modal"
+  aria-labelledby="surface-modal-question"
+  data-open-after={openAfterMs}
+>
   <!-- autofocus + tabindex="-1": when the modal opens, focus lands on the
        question (so screen readers read it first) instead of pre-selecting
        a button. tabindex="-1" means "focusable by code, but skipped by Tab". -->
@@ -62,9 +74,9 @@ const goBackLabel = "Yes, go back";
   // Everything in a <script> tag runs in the visitor's browser, once, when
   // the page loads. (Astro bundles it as a module, so TypeScript works.)
 
-  const DROP_FALL_MS = 15_000; // when the drop lands and the modal appears
-
   const dialog = document.getElementById("surface-modal") as HTMLDialogElement;
+  // When the drop lands and the modal appears.
+  const DROP_FALL_MS = Number(dialog.dataset.openAfter);
   const headerText = document.querySelector("[data-topbar-text]");
   const tryAgain = dialog.querySelector('[data-action="try-again"]')!;
   const goBack = dialog.querySelector('[data-action="go-back"]')!;
@@ -88,8 +100,11 @@ const goBackLabel = "Yes, go back";
   // stop anything still scheduled. The drip animation will hook in here.
   dialog.addEventListener("close", () => clearTimeout(timer));
 
+  // "Try again": close the modal and announce it with a custom event. The
+  // page decides what happens next (play a transition, go to the other side).
+  // Keeping that out of this file means the modal works the same everywhere.
   tryAgain.addEventListener("click", () => {
-    // TODO: the transition into the other side of the site.
-    console.log("try again: transition not built yet");
+    dialog.close("try-again");
+    document.dispatchEvent(new CustomEvent("surface:try-again"));
   });
 </script>

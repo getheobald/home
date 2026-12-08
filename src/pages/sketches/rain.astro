@@ -1,0 +1,185 @@
+---
+// SKETCH: rain marks. Rough prototype, not final code.
+// After "Try again": raindrops land on the paper, slowly at first, then
+// heavier. Each leaves a wet spot that darkens the paper and makes the ink
+// beneath it bleed. Then the whole sheet soaks through and fades out.
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import TopBar from "../../components/TopBar.astro";
+import ResumeBody from "../../components/ResumeBody.astro";
+import SurfaceModal from "../../components/SurfaceModal.astro";
+import SketchBadge from "../../components/SketchBadge.astro";
+import "../../styles/themes/paper.css";
+
+// Sketches exist only on your machine: on the live site, go to the homepage.
+if (import.meta.env.PROD) return Astro.redirect("/");
+---
+
+<BaseLayout title="sketch: rain" theme="paper">
+  <TopBar />
+  <ResumeBody />
+  <SurfaceModal openAfterMs={600} />
+
+  <!-- Effect layers. aria-hidden: purely visual, screen readers skip them. -->
+  <div class="rain-layer" aria-hidden="true"></div>
+  <div class="soak" aria-hidden="true"></div>
+  <div class="fade-out" aria-hidden="true"></div>
+
+  <SketchBadge name="rain" />
+</BaseLayout>
+
+<!-- is:global because the wet spots are created by JavaScript, after Astro
+     has done its scoping, so scoped styles wouldn't reach them. This CSS still
+     only loads on this page. -->
+<style is:global>
+  /* Wet spots are placed in page coordinates, so they stay on the paper
+     when you scroll, like real marks would. Below the header (z-index 10). */
+  .rain-layer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    z-index: 5;
+    pointer-events: none;
+  }
+
+  .wet {
+    position: absolute;
+    width: var(--size);
+    height: var(--size);
+    margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2); /* center on point */
+    border-radius: var(--shape); /* a random, slightly lumpy circle */
+    /* Wet paper: a little darker, a darker edge where the water pools, and
+       the ink beneath it blurred, as if it's bleeding into the fibers. */
+    /* Mostly see-through: the paper itself darkens (brightness) rather than
+       being painted gray, and the rim is a touch darker where water pools. */
+    background: rgb(95 85 70 / 0.035);
+    box-shadow:
+      inset 0 0 0 0.5px rgb(80 70 55 / 0.18),
+      inset 0 0 calc(var(--size) * 0.12) rgb(80 70 55 / 0.16);
+    -webkit-backdrop-filter: blur(0.9px) brightness(0.955) saturate(1.2);
+    backdrop-filter: blur(0.9px) brightness(0.955) saturate(1.2);
+    animation: land 400ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+  }
+
+  /* The splash: a faint bright ring that flicks outward at impact. */
+  .wet::after {
+    content: "";
+    position: absolute;
+    inset: -35%;
+    border-radius: 50%;
+    border: 1px solid rgb(255 255 255 / 0.7);
+    animation: splash 450ms ease-out both;
+  }
+
+  @keyframes land {
+    from { transform: scale(0.35); opacity: 0; }
+    30% { opacity: 1; }
+    to { transform: scale(1); }
+  }
+
+  @keyframes splash {
+    from { transform: scale(0.3); opacity: 0.9; }
+    to { transform: scale(1.1); opacity: 0; }
+  }
+
+  /* Soak: once it's pouring, the whole sheet darkens and the ink blurs. */
+  .soak {
+    position: fixed;
+    inset: 0;
+    z-index: 6;
+    pointer-events: none;
+    background: rgb(90 80 65 / 0);
+    -webkit-backdrop-filter: blur(0px);
+    backdrop-filter: blur(0px);
+    transition:
+      background-color 3.5s ease-in,
+      backdrop-filter 3.5s ease-in,
+      -webkit-backdrop-filter 3.5s ease-in;
+  }
+
+  .soak.on {
+    background: rgb(90 80 65 / 0.18);
+    -webkit-backdrop-filter: blur(2.5px);
+    backdrop-filter: blur(2.5px);
+  }
+
+  /* The end: everything fades into the next place (placeholder color). */
+  .fade-out {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    pointer-events: none;
+    background: var(--color-water);
+    opacity: 0;
+    transition: opacity 1.8s ease;
+  }
+
+  .fade-out.on {
+    opacity: 1;
+  }
+</style>
+
+<script>
+  // ── Tuning knobs ──
+  const RAIN_MS = 9_000; // how long the rain builds
+  const SOAK_AT_MS = 6_000; // when the whole sheet starts soaking
+  const FADE_AT_MS = 10_000; // when everything fades out
+  const START_RATE = 1.5; // drops per second at the start…
+  const PEAK_EXTRA = 110; // …plus up to this many more at the peak
+  const MAX_MARKS = 450; // safety cap so slow phones don't choke
+
+  const layer = document.querySelector<HTMLElement>(".rain-layer")!;
+  const soak = document.querySelector(".soak")!;
+  const fadeOut = document.querySelector(".fade-out")!;
+  let marks = 0;
+
+  // Eight random corner radii make each spot a slightly different blob.
+  function blobShape() {
+    const r = () => `${40 + Math.random() * 20}%`;
+    return `${r()} ${r()} ${r()} ${r()} / ${r()} ${r()} ${r()} ${r()}`;
+  }
+
+  function addWetSpot() {
+    const spot = document.createElement("div");
+    spot.className = "wet";
+    // Mostly small drops, the occasional big one (cubing a random number
+    // pushes most values toward 0).
+    const size = 6 + 38 * Math.random() ** 3;
+    spot.style.setProperty("--size", `${size}px`);
+    spot.style.setProperty("--shape", blobShape());
+    spot.style.left = `${Math.random() * document.documentElement.clientWidth}px`;
+    spot.style.top = `${scrollY + Math.random() * innerHeight}px`; // where you're looking
+    layer.append(spot);
+    marks++;
+  }
+
+  function startRain() {
+    const start = performance.now();
+    let last = start;
+    let owed = 0; // fractional drops carried over between frames
+
+    // requestAnimationFrame calls `frame` once per screen refresh (~60×/s).
+    function frame(now: number) {
+      const elapsed = now - start;
+      const seconds = (now - last) / 1000;
+      last = now;
+
+      // Build gradually: the rate curves upward (progress², roughly), so it
+      // starts as a few scattered drops and ends as a downpour.
+      const progress = Math.min(elapsed / RAIN_MS, 1);
+      owed += (START_RATE + PEAK_EXTRA * progress ** 2.2) * seconds;
+      while (owed >= 1 && marks < MAX_MARKS) {
+        addWetSpot();
+        owed -= 1;
+      }
+
+      if (elapsed < FADE_AT_MS) requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+
+    setTimeout(() => soak.classList.add("on"), SOAK_AT_MS);
+    setTimeout(() => fadeOut.classList.add("on"), FADE_AT_MS);
+  }
+
+  document.addEventListener("surface:try-again", startRain);
+</script>

@@ -1,0 +1,207 @@
+---
+// SKETCH: paint wash. Rough prototype, not final code.
+// On load, a few drips of paint dribble out from under the header. After
+// "Try again", the paint pours down and washes over the whole page.
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import TopBar from "../../components/TopBar.astro";
+import ResumeBody from "../../components/ResumeBody.astro";
+import SurfaceModal from "../../components/SurfaceModal.astro";
+import SketchBadge from "../../components/SketchBadge.astro";
+import "../../styles/themes/paper.css";
+
+if (import.meta.env.PROD) return Astro.redirect("/");
+---
+
+<BaseLayout title="sketch: paint" theme="paper">
+  <TopBar />
+  <ResumeBody />
+  <SurfaceModal openAfterMs={3500} />
+
+  <svg class="paint" aria-hidden="true">
+    <defs>
+      <filter id="paint-filter" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
+        <!-- 1. GOO: blur the shapes, then sharply cut the blurry alpha back
+             to a hard edge (the "0 0 0 20 -9" row). Where shapes are close,
+             their blurs overlap and they melt into one liquid outline. -->
+        <feGaussianBlur in="SourceGraphic" stdDeviation="5" result="blur" />
+        <feColorMatrix in="blur" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -9" result="goo" />
+
+        <!-- 2. GLOSS: treat the softened shape as a height map (thick in the
+             middle, thinner at edges) and light it from the upper left. -->
+        <feGaussianBlur in="goo" stdDeviation="3" result="height" />
+        <feSpecularLighting in="height" surfaceScale="5" specularConstant="0.9" specularExponent="28" lighting-color="#ffffff" result="shine">
+          <feDistantLight azimuth="225" elevation="48" />
+        </feSpecularLighting>
+        <feComposite in="shine" in2="goo" operator="in" result="shineInside" />
+
+        <!-- 3. Paint color + shine on top. -->
+        <feComposite in="goo" in2="shineInside" operator="arithmetic" k1="0" k2="1" k3="0.55" k4="0" />
+      </filter>
+    </defs>
+    <g filter="url(#paint-filter)" class="paint-shapes"></g>
+  </svg>
+
+  <div class="fade-out" aria-hidden="true"></div>
+
+  <SketchBadge name="paint" />
+</BaseLayout>
+
+<style is:global>
+  /* Fixed to the screen, just beneath the header (z-index 10), so the paint
+     seems to seep out from under it and stays with it as you scroll. */
+  .paint {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 9;
+    pointer-events: none;
+  }
+
+  .fade-out {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    pointer-events: none;
+    background: var(--paint-color);
+    opacity: 0;
+    transition: opacity 0.6s ease;
+  }
+
+  .fade-out.on {
+    opacity: 1;
+  }
+
+  :root {
+    --paint-color: #24508a; /* placeholder paint color */
+  }
+</style>
+
+<script>
+  // ── Tuning knobs ──
+  const DRIBBLE_MS = 3_000; // how long the first drips take to form
+  const WASH_MS = 2_800; // how long the pour takes to cover the page
+  const DRIBBLE_DRIPS = 6;
+  const WASH_DRIPS = 34;
+
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const group = document.querySelector<SVGGElement>(".paint-shapes")!;
+  const header = document.querySelector<HTMLElement>(".top-bar")!;
+  const fadeOut = document.querySelector(".fade-out")!;
+  const paintColor = getComputedStyle(document.documentElement)
+    .getPropertyValue("--paint-color")
+    .trim();
+  group.setAttribute("fill", paintColor);
+
+  // A drip is a column (rect) with a round bead at its tip (circle). The goo
+  // filter blends them into one shape. x is a fraction of screen width so it
+  // survives resizing.
+  type Drip = {
+    x: number;
+    width: number;
+    length: number; // current length in px
+    target: number; // length it's heading toward
+    delay: number; // ms before it starts
+    rect: SVGRectElement;
+    bead: SVGCircleElement;
+  };
+
+  function makeShape<K extends "rect" | "circle">(tag: K) {
+    const el = document.createElementNS(SVG_NS, tag) as SVGElementTagNameMap[K];
+    group.append(el);
+    return el;
+  }
+
+  // The film: a band of paint along the header's bottom edge. It starts
+  // 20px up, hidden under the header, so drips appear to come from beneath it.
+  // Its bottom edge is wavy (a sum of a few sine waves with random phases),
+  // so the leading edge of the pour isn't a ruler-straight line.
+  const film = document.createElementNS(SVG_NS, "path");
+  group.append(film);
+  const waves = [0.004, 0.011, 0.027].map((freq, i) => ({
+    freq,
+    amp: [14, 7, 3][i],
+    phase: Math.random() * Math.PI * 2,
+  }));
+  const wobble = (x: number) =>
+    waves.reduce((sum, w) => sum + w.amp * Math.sin(x * w.freq + w.phase), 0);
+  const drips: Drip[] = [];
+
+  function addDrip(x: number, width: number, target: number, delay: number) {
+    drips.push({ x, width, length: 0, target, delay, rect: makeShape("rect"), bead: makeShape("circle") });
+  }
+
+  for (let i = 0; i < DRIBBLE_DRIPS; i++) {
+    addDrip(0.08 + Math.random() * 0.84, 7 + Math.random() * 6, 25 + Math.random() * 90, Math.random() * 1500);
+  }
+
+  // base = where the solid paint ends; drips hang below it.
+  function render(base: number) {
+    const W = innerWidth;
+    const top = header.getBoundingClientRect().bottom - 20;
+    // Wobble grows with the pour: none during the dribble, full when washing.
+    const amount = Math.min(Math.max((base - top - 40) / 200, 0), 1);
+    let d = `M -20 ${top} L ${W + 20} ${top}`;
+    for (let x = W + 20; x >= -20; x -= 16) {
+      d += ` L ${x} ${Math.max(base + wobble(x) * amount, top)}`;
+    }
+    film.setAttribute("d", d + " Z");
+    for (const d of drips) {
+      const cx = d.x * W;
+      const tip = base + d.length;
+      d.rect.setAttribute("x", String(cx - d.width / 2));
+      d.rect.setAttribute("y", String(top));
+      d.rect.setAttribute("width", String(d.width));
+      d.rect.setAttribute("height", String(Math.max(tip - top, 0)));
+      d.bead.setAttribute("cx", String(cx));
+      d.bead.setAttribute("cy", String(tip));
+      d.bead.setAttribute("r", String(d.width * 0.75)); // beads are fatter than the drip
+    }
+  }
+
+  const easeOut = (t: number) => 1 - (1 - t) ** 3;
+  const easeIn = (t: number) => t * t; // speeds up, like falling under gravity
+
+  let washStart: number | null = null;
+  const pageStart = performance.now();
+
+  function frame(now: number) {
+    const headerBottom = header.getBoundingClientRect().bottom;
+    let base = headerBottom + 3; // a thin wet line under the header
+
+    // Dribble: each drip slides to its target length, then keeps creeping.
+    for (const d of drips) {
+      const t = Math.max(now - pageStart - d.delay, 0);
+      const settle = easeOut(Math.min(t / DRIBBLE_MS, 1));
+      d.length = d.target * settle + (t > DRIBBLE_MS ? (t - DRIBBLE_MS) * 0.004 : 0);
+    }
+
+    // Wash: the solid edge drops past the bottom of the screen, accelerating,
+    // with every drip racing ahead of it.
+    if (washStart !== null) {
+      const p = Math.min((now - washStart) / WASH_MS, 1);
+      base += (innerHeight + 300 - headerBottom) * easeIn(p);
+      for (const d of drips) d.length += d.target * 2.5 * p;
+      if (p === 1) {
+        fadeOut.classList.add("on"); // cover the header too
+        render(base);
+        return; // stop animating
+      }
+    }
+
+    render(base);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  document.addEventListener("surface:try-again", () => {
+    washStart = performance.now();
+    // Many more drips, wider, spread evenly (with jitter) across the page.
+    // Their delay is "now", so they start growing from zero at this moment.
+    const startsNow = washStart - pageStart;
+    for (let i = 0; i < WASH_DRIPS; i++) {
+      const x = (i + 0.5 + (Math.random() - 0.5) * 0.8) / WASH_DRIPS;
+      addDrip(x, 14 + Math.random() * 26, 60 + Math.random() * 260, startsNow);
+    }
+  });
+</script>
