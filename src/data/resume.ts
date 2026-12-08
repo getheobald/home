@@ -52,10 +52,10 @@ export const links: Link[] = [
 ];
 
 export const education: Entry[] = [
-  { title: "MPhil in NeuroAI and Intelligent Systems, University of Cambridge", date: "Oct 2027 - Jul 2028 [Expected]" },
-  { title: "B.S. in Computer Science and Behavioral Neuroscience, Northeastern University", date: "Sep 2022 - May 2027 [Expected]" },
-  { title: "NOLS Alaska Mountaineering", date: "Jun 2024 - July 2024" },
-  { title: "Lakeside School", date: "Sep 2018 - Jun 2022" },
+  // { title: "MPhil in NeuroAI and Intelligent Systems, University of Cambridge", date: "Oct 2027 – Jul 2028 [Expected]" },
+  { title: "B.S. in Computer Science and Behavioral Neuroscience, Northeastern University", date: "Sep 2022 – May 2027 [Expected]" },
+  { title: "NOLS Alaska Mountaineering", date: "Jun 2024 – July 2024" },
+  { title: "Lakeside School", date: "Sep 2018 – Jun 2022" },
 ];
 
 // Same shape as education for now. We can add fields (organization,

@@ -34,4 +34,21 @@ const { entries } = Astro.props;
     gap: 1rem;
     padding-block: 0.25rem;
   }
+
+  /* The date (second span) never shrinks or wraps; a long title wraps
+     onto a second line instead, so every date stays on one line. */
+  li span:last-child {
+    flex-shrink: 0;
+    white-space: nowrap;
+    font-style: italic; /* uses Spectral's real italic, loaded in astro.config */
+  }
+
+  /* On phones, put the date on its own line under the title. A column flex
+     stacks the two spans top to bottom instead of side by side. */
+  @media (max-width: 40rem) {
+    li {
+      flex-direction: column;
+      gap: 0;
+    }
+  }
 </style>

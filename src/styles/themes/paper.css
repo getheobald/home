@@ -18,6 +18,7 @@
 
   /* Blind emboss: icons are the paper's own color, made visible by light
      catching the top-left edge and a shadow on the bottom-right. */
+  --color-emboss: #b5d5e3; /* the icons: header blue, a few shades darker */
   --emboss-highlight: rgb(255 255 255 / 0.95);
   --emboss-shadow: rgb(70 60 45 / 0.32);
 
