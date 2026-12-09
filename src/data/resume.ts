@@ -46,9 +46,9 @@ export const bio: string[] = [
 // Links under your name. The resume link expects a PDF at
 // public/resume.pdf. Drop your file there with that exact name.
 export const links: Link[] = [
-  { label: "LinkedIn", href: "https://www.linkedin.com/in/gracelyn-theobald/", icon: "linkedin" },
+  { label: "LinkedIn", href: "https://www.linkedin.com/in/gracetheobald/", icon: "linkedin" },
   { label: "GitHub", href: "https://github.com/getheobald", icon: "github" },
-  { label: "Resume (PDF)", href: "/resume.pdf", icon: "resume" },
+  { label: "Resume PDF", href: "/resume.pdf", icon: "resume" },
 ];
 
 export const education: Entry[] = [
